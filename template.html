@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Policy Match | Insurance reconciliation</title>
+<style>
+:root{--ink:#242639;--muted:#626678;--rule:#e6e6ee;--purple:#5743bf;--pale:#f0edff;--amber:#a2481d;--green:#137567;--paper:#f8f8fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{color:inherit;font:inherit;border:1px solid #dbdce6;background:white;border-radius:8px;cursor:pointer;max-width:100%;padding:9px 12px}
+button:hover,select:hover{border-color:#a19ad7;background:#f6f5fc}
+:focus-visible{outline:3px solid #9386e6;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button, .row{display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.row{display:flex;justify-content:space-between;flex-wrap:wrap}
+svg{vertical-align:middle}
+.ico{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+aside{background:white;border-right:1px solid var(--rule);width:218px;position:fixed;inset:0 auto 0 0;padding:24px 17px;overflow:auto;display:flex;flex-direction:column}
+.brand{font-size:20px;letter-spacing:-.8px;font-weight:720;display:flex;align-items:center;gap:10px;margin:0 6px 30px}
+nav{display:grid;gap:5px}
+nav button{border:0;justify-content:start;padding:12px;gap:11px;color:#515366;font-weight:550}
+nav button.on{color:var(--purple);background:var(--pale)}
+.filterhead{margin:22px 4px 15px;border-top:1px solid var(--rule);padding-top:18px}
+.caps{color:var(--muted);font-weight:650;letter-spacing:1.2px;font-size:11px;text-transform:uppercase}
+.link,.info{color:var(--purple);background:none;border:0;padding:0;font-weight:600}
+.link{font-size:13px}.link:hover{text-decoration:underline}
+#filters{display:grid;gap:13px;margin:0 4px 20px}
+label{display:grid;gap:6px;font-size:12px;color:#565a6d;font-weight:550}
+select{padding:8px 9px;color:var(--ink);font-size:13px;font-weight:400;width:100%}
+aside footer{margin:auto 4px 0;border-top:1px solid var(--rule);padding:18px 0 2px}
+main{margin-left:218px;padding:29px clamp(22px,3vw,56px) 50px}
+.shell{max-width:1440px;margin:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,2.2vw,34px);font-weight:670;letter-spacing:-1px;line-height:1.25}
+h2{font-size:17px;letter-spacing:-.35px;font-weight:650}
+h3{font-size:14px}
+small,p,.muted{color:var(--muted)}
+p{margin-top:5px}small{font-size:12px}
+.stamp{font-size:13px;color:#515569;gap:12px}
+.stamp span{padding:4px 9px;border-radius:6px;background:#eeeef5;font-size:12px}
+section,.panel,dialog{background:#fff;border:1px solid var(--rule);border-radius:14px;min-width:0;box-shadow:0 2px 3px #30265403}
+section{padding:21px 23px}
+.stack{display:grid;gap:18px;margin-top:24px;grid-template-columns:minmax(0,1fr)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:20px 0}
+.metric{display:block;border:0;background:transparent;text-align:left;padding:1px 20px;border-radius:0;min-width:0}
+.metric+.metric{border-left:1px solid var(--rule)}
+.metric b{display:block;font-size:clamp(24px,2.1vw,34px);letter-spacing:-1.2px;font-weight:630;line-height:1.2;margin:10px 0 3px}
+.metric .label{display:flex;gap:7px;align-items:center;font-weight:520;color:#494d61;font-size:13px}
+.label svg{color:var(--c);width:17px}
+.pair{display:grid;gap:18px;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr)}
+.info{cursor:help;color:#808298;border-radius:50%;margin-left:4px;vertical-align:middle}
+.info svg{width:16px;height:16px}
+.figure{width:100%;display:block;overflow:visible}
+.flow{margin:14px auto 6px;max-width:555px}
+.hot{cursor:pointer;transition:opacity .14s}
+.hot.dim{opacity:.14}
+.hot.lit .ribbon{fill-opacity:.84}
+.flow .hot:focus-visible{outline:none}.flow .hot:focus-visible rect,.flow .hot:focus-visible path{stroke:var(--purple);stroke-width:2}.hot.lit text{fill:var(--purple);font-weight:680}
+.ribbon{fill-opacity:.46}
+.sankey-label{font-size:13px;fill:#55586c}
+.sankey-count{font-size:19px;font-weight:640;fill:var(--ink)}
+.ring{display:block;margin:12px auto 7px;width:165px;overflow:visible}
+.ring .hot.lit circle{stroke-width:28}
+.legend{display:grid;gap:1px}
+.legend button,.reason{display:grid;width:100%;grid-template-columns:10px 1fr auto 54px;border:0;background:transparent;text-align:left;padding:6px;gap:9px;font-size:13px}
+.legend .lit,.reason:hover,.legend button:hover,tbody tr.action:hover{background:#f3f1ff}
+.legend span:last-child{text-align:right;color:var(--muted)}
+.dot{height:10px;width:10px;border-radius:3px;background:var(--c)}
+.under{border-top:1px solid var(--rule);padding-top:14px;margin-top:15px}
+.reason{grid-template-columns:145px 1fr 53px;padding:7px 5px}
+.reason b{text-align:right}
+.track{height:8px;background:#f2f1f7;display:block;border-radius:3px}
+.track i{height:100%;display:block;border-radius:3px;background:var(--c,#8976d5)}
+.reason:hover i{background:var(--purple)}
+.amount{font-size:28px;font-weight:600;letter-spacing:-.7px;margin:16px 0 2px}
+.plain{border:0;padding:0;color:var(--ink);text-align:left;background:transparent;justify-content:start}
+#tip{background:#252338;color:white;position:fixed;z-index:40;max-width:min(294px,92vw);padding:12px 15px;border-radius:9px;pointer-events:none;box-shadow:0 10px 26px #1b183328;line-height:1.6;font-size:13px}
+#tip b{display:block;color:#f0edff;margin-bottom:4px}
+#tip span{color:#ccc8e2}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px;margin:15px 0}
+td,th{text-align:right;padding:12px 11px;border-bottom:1px solid var(--rule)}
+td:first-child,th:first-child{text-align:left}
+th{color:#616477;font-weight:540;background:#f8f8fb}
+tr.action{cursor:pointer}
+.heat{width:100%;min-width:75px;border:0;padding:10px 6px;border-radius:5px;background:var(--bg);color:var(--fg);font-weight:600}
+.heat:hover{box-shadow:inset 0 0 0 2px var(--purple);background:var(--bg)}
+.matrix tr>*:first-child,#results tr>*:first-child{position:sticky;left:0;background:white}.matrix td{padding:4px;border:0}.matrix th,.matrix td{text-align:center}.matrix td:first-child,.matrix th:first-child{text-align:left}
+.pill{display:inline-block;font-weight:550;padding:3px 9px;border-radius:5px;font-size:12px;background:#e4f5ef;color:#166759}
+.warn{background:#fff0df;color:#944116}
+.group{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.group .dot{display:inline-block;margin-right:5px}
+.bars{width:100%;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;margin:22px 0 10px}
+.bar{width:100%;display:grid;grid-template-columns:1fr 98px;gap:5px;font-size:13px;text-align:right;padding:5px 0;border:0}
+.bar .track{height:15px;background:transparent}
+.bar.lit i{filter:saturate(1.4)}[data-group=bars].dim{opacity:.45}.group [data-tip]{cursor:help}
+.segment{display:inline-flex;background:#f1f0f6;border-radius:9px;padding:4px;max-width:100%}
+.segment button{font-size:13px;border:0;background:none;padding:7px 11px}
+.segment .on{background:white;box-shadow:0 1px 4px #2020391a;color:var(--purple);font-weight:600}
+.tools{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-top:18px}
+.tools label{flex:auto}
+.tools input,.tools select{font-size:14px;height:40px;color:var(--ink);font-weight:400}
+.primary{color:white;background:var(--purple);border-color:var(--purple)}
+.primary:hover{background:#403099}
+dialog{padding:24px;max-width:min(900px,96vw);width:100%;max-height:92dvh;color:var(--ink)}
+dialog::backdrop{background:#25223860}
+dialog h2{font-size:21px}
+dialog h3{margin-top:20px}dialog p{max-width:75ch}
+dialog .note{border-left:3px solid #bc81e3;padding:8px 12px;background:#f8f5ff;margin-top:12px}
+.flag{color:#933f12;background:#fff4e9;font-weight:600}
+@media(max-width:1130px){aside{width:196px;padding-inline:12px}main{margin-left:196px;padding:22px}.metric{padding-inline:13px}.pair{grid-template-columns:minmax(0,1.65fr) minmax(257px,1fr)}section{padding:17px}.metric small{font-size:11px}.metric .label{font-size:12px}.metric b{font-size:24px}}
+@media(max-width:980px){aside{position:static;width:100%;padding:15px 20px;display:block;border-bottom:1px solid var(--rule)}.brand{margin:0 0 14px}nav{display:flex}aside footer{position:absolute;top:17px;right:20px;border:0;padding:0}.filterhead{margin:10px 0;padding-top:9px}#filters{grid-template-columns:repeat(5,minmax(0,1fr));margin:0;gap:8px}main{margin:0;padding:20px}.flow{margin-top:18px}}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}.metric:nth-child(3){border:0}.flow{margin-block:14px}.ring{width:150px}#filters{grid-template-columns:repeat(2,minmax(0,1fr))}#filters label:first-child{grid-column:1/-1}nav button{font-size:12px;padding:9px 5px}nav{justify-content:space-between}nav svg.ico{display:none}main,aside{padding:14px}.stack{margin-top:15px}.metric small{display:block}.metric .label{font-size:12px}.stamp{font-size:12px}.reason{grid-template-columns:125px 1fr 40px}.tools label{width:100%}dialog{padding:14px}.metric b{font-size:22px}.metric .label svg{display:none}.sankey-count{font-size:23px}.sankey-label{font-size:17px}.filterhead button{padding:5px}.pair{gap:14px}h2{font-size:16px}}
+@media(max-width:390px){main,aside{padding:10px}section{padding:12px}nav button{font-size:11px}.metric{padding:0 9px}}
+@media(max-width:760px){
+ .matrix{display:grid;grid-template-columns:minmax(79px,1.8fr) repeat(var(--lines), minmax(0,1fr));gap:3px;align-items:center}
+ .matrix :is(thead,tbody,tr){display:contents}
+ .matrix tr>*{grid-row:var(--column);padding:0;font-size:11px;text-align:center;white-space:normal}
+ .matrix tr>:first-child{font-weight:600}
+ .matrix th{background:none;text-align:left}
+ .matrix .heat{font-size:11px;min-width:0;padding:11px 0}
+ #results table,#results tbody{display:block}
+ #results thead{display:none}
+ #results tr.action{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:center}
+ #results .action td{text-align:left;padding:0;border:0;font-size:12px}
+ #results .action td:first-child{background:none;position:static}
+ #results .action td:last-child{grid-area:1/2;text-align:right}
+ #results .action td:nth-child(3),#results .action td:nth-child(5){text-align:right}
+ #results .action td:nth-child(4)::before,#results .action td:nth-child(5)::before{content:attr(data-label);font-size:11px;display:block;color:var(--muted)}
+ #results .action .pill{font-size:11px}
+ dialog table{font-size:12px}
+ dialog th,dialog td{padding:9px 6px}
+ dialog table tr>:first-child{position:sticky;left:0;background:white}
+ .matrix tr>:first-child{position:static;text-align:center}
+ .matrix th:first-child{text-align:left}
+}
+@media(max-width:360px){.matrix .heat,.matrix tr>*{font-size:10px}.matrix{gap:1px}}
+</style></head>
+<body>
+<aside>
+<div class=brand><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5e48c8"/><path d="M7 8h5c6 0 4 9 10 9h3M7 24h5c6 0 4-11 10-11h3" fill="none" stroke="white" stroke-width="3.2"/><path d="M7 16h5" stroke="#ccbfff" stroke-width="3.2"/></svg>Policy Match</div>
+<nav aria-label="Dashboard"></nav>
+<div class="row filterhead"><span class=caps>Filters</span><button class=link id=reset>Reset all</button></div>
+<div id=filters></div><footer><button class=link id=guide>How it works</button></footer>
+</aside>
+<main><div class=shell><div class=row><h1>Reconciliation</h1><div class="stamp row"><span>Simulated data</span>31 Dec 2025 &nbsp; / &nbsp; USD</div></div><p id=intro></p><div id=view class=stack>Loading the saved records…</div></div></main>
+<div id=tip role=tooltip hidden></div><dialog id=detail></dialog>
+<script>
+const $=s=>document.querySelector(s)
+const fmt=n=>n.toLocaleString('en-US'),money=n=>(n<0?'−$':'$')+fmt(Math.abs(n))
+const pct=(n,d)=>d?(n*100/d).toFixed(2)+'%':'—'
+const sum=(a,key)=>a.reduce((s,r)=>s+r[key],0)
+const icons={
+flow:'M3 5h4c5 0 5 14 10 14h4M3 19h4c5 0 5-14 10-14h4M3 12h4',
+bars:'M4 20V9h3v11zM11 20V4h3v16zM18 20v-7h3v7z',
+review:'M14 14l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M7 10h6M10 7v6',
+file:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6',
+pass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7',
+flag:'M5 21V4c6-4 9 4 15 0v10c-6 4-9-4-15 0',
+unlink:'M9 6l2-2a6 6 0 0 1 9 9l-2 2M15 18l-2 2a6 6 0 0 1-9-9l2-2M3 3l18 18',
+info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5M12 7v.5',
+book:'M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 0-4-2-9 0zM12 6v14',
+download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'}
+const icon=k=>`<svg class=ico aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`
+const pages=['Reconciliation','Portfolio analysis','Record review']
+const reasons=['Duplicate ID','Classification','Coverage dates','Written premium','Missing invoice','Excess receipt','Past due']
+const meaning=[
+ 'The same record ID appears more than once. Only the first copy contributes to totals.',
+ 'A line, product or plan differs from the policy. Compare the source codes.',
+ 'A claim event falls outside the policy dates. Check the event date and contract terms.',
+ 'The amount recorded by billing differs from the expected premium by more than $0.01.',
+ 'Receipts exist without a linked invoice. Check the invoice reference before treating this as an overpayment.',
+ 'Receipts exceed the linked bill by more than $0.01. Check for unapplied credit.',
+ 'The due date has passed and more than $0.01 remains unpaid.'
+]
+const colors=['#6857cc','#1c9686','#d68b36','#5385c7'], lines=['Motor','Health','Property','Life']
+let all,unlinked,rows,orph,page=0,criteria={},mode='All terms',offset=0,filtered=[],query='',chartMetric='Written premium'
+const modes=['All terms','Passed','Needs review','With claims','Without claims','Passed · with claims','Review · with claims','Passed · without claims','Review · without claims',...reasons,'Above expected','Below expected']
+function matches(r,m){
+ if(m==='Above expected')return r.written-r.expected>.01
+ if(m==='Below expected')return r.expected-r.written>.01
+ const passed=!r.flags.length,claims=!!r.claims
+ return [true,passed,!passed,claims,!claims,passed&&claims,!passed&&claims,passed&&!claims,!passed&&!claims][modes.indexOf(m)]??r.flags.includes(m)
+}
+let tips=[],actions=[]
+function tip(text){return 'data-tip="'+(tips.push(text)-1)+'"'}
+function action(fn,text){return tip(text)+' data-act="'+(actions.push(fn)-1)+'"'}
+function info(label,description){return `<button class=info aria-label="${label}" ${tip('<b>'+label+'</b>'+description)}>${icon('info')}</button>`}
+function summary(label,a,denom=rows.length){
+ return `<b>${label}</b>${fmt(a.length)} terms · ${pct(a.length,denom)} of selected terms<br>Written premium &nbsp; ${money(sum(a,'written'))}<br>Claims paid &nbsp; ${money(sum(a,'paid'))}`
+}
+function difference(name,a){
+ const gap=(x,y)=>money(sum(a,x)-sum(a,y))
+ if(name==='Past due')return '<br>Overdue balance &nbsp; '+gap('billed','collected')
+ if(name==='Excess receipt')return '<br>Excess receipts &nbsp; '+gap('collected','billed')
+ if(name==='Missing invoice')return '<br>Receipts &nbsp; '+money(sum(a,'collected'))
+ if(name==='Written premium')return '<br>Net difference &nbsp; '+gap('written','expected')
+ return ''
+}
+let current, pointer
+function clearTip(){
+ current=null;pointer=null;$('#tip').hidden=true
+ document.querySelectorAll('.lit,.dim').forEach(el=>el.classList.remove('lit','dim'))
+}
+function showTip(el,x,y){
+ const box=$('#tip')
+ if(current!==el){
+  clearTip();current=el
+  box.innerHTML=tips[el.dataset.tip];box.hidden=false
+  if(el.dataset.group)document.querySelectorAll('[data-group="'+el.dataset.group+'"]').forEach(other=>{
+    const related=el.dataset.key.split(' ').some(k=>other.dataset.key.split(' ').includes(k))
+    other.classList.add(related?'lit':'dim')
+  })
+ }
+ pointer=x===undefined?null:{x,y}
+ const b=el.getBoundingClientRect()
+ x=x??b.left+b.width/2;y=y??b.top
+ box.style.left=Math.max(6,Math.min(x+14,innerWidth-box.offsetWidth-7))+'px'
+ box.style.top=Math.max(6,y+box.offsetHeight+20>innerHeight?y-box.offsetHeight-14:y+14)+'px'
+}
+document.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch')return
+ let el=e.target.closest('[data-tip]')
+ if(el)showTip(el,e.clientX,e.clientY);else if(current)clearTip()
+})
+document.addEventListener('focusin',e=>e.target.dataset.tip?showTip(e.target):clearTip())
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act],[data-tip]')
+ if(el?.dataset.act!==undefined){clearTip();actions[el.dataset.act]()}
+ else if(el)showTip(el);else clearTip()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')clearTip()
+ if(e.target.matches('g[role=button]')&&['Enter',' '].includes(e.key)){e.preventDefault();clearTip();actions[e.target.dataset.act]()}
+})
+window.addEventListener('scroll',()=>{
+ if(!current)return
+ if(pointer&&current.contains(document.elementFromPoint(pointer.x,pointer.y)))return
+ clearTip()
+},true)
+window.addEventListener('resize',clearTip)
+document.addEventListener('pointerleave',clearTip)
+document.addEventListener('focusout',clearTip)
+function go(n,m='All terms'){
+ page=n;mode=m;query='';render();window.scrollTo(0,0)
+}
+function change(k,v){
+ const refocus=document.activeElement?.id===k
+ criteria[k]=v
+ if(k==='lob')criteria.product=''
+ if(k==='product'||k==='lob')criteria.plan=''
+ render()
+ if(refocus)$('#'+k).focus({preventScroll:true})
+}
+function opts(values,value){return values.map(o=>`<option ${o===value?'selected':''}>${o}</option>`).join('')}
+function updateFilters(){
+ rows=all;orph=unlinked
+ let controls=''
+ for(const [key,label] of Object.entries({lob:'Line of business',product:'Product',plan:'Plan',year:'Start year',status:'Policy status'})){
+  const val=r=>key==='year'?r.start_date.slice(0,4):r[key]
+  const choices=[...new Set(rows.map(val))].sort()
+  if(!choices.includes(criteria[key]))criteria[key]=''
+  controls+=`<label>${label}<select id="${key}" onchange="change('${key}',this.value)"><option value="">${({lob:'All lines',product:'All products',plan:'All plans',year:'All years',status:'All statuses'})[key]}</option>${opts(choices,criteria[key])}</select></label>`
+  if(criteria[key]){
+   rows=rows.filter(r=>val(r)===criteria[key])
+   if(key!=='year'&&key!=='status')orph=orph.filter(r=>val(r)===criteria[key])
+  }
+ }
+ $('#filters').innerHTML=controls
+}
+function table(headers,body,cls=''){
+ const matrix=cls==='matrix'
+ const placement=i=>matrix?'style="--column:'+(i+1)+'"':''
+ const head=headers.map((h,i)=>`<th ${placement(i)}>${h}</th>`).join('')
+ const rows=body.map(row=>'<tr>'+row.map((cell,i)=>`<td ${placement(i)} data-label="${headers[i]}">${cell}</td>`).join('')+'</tr>').join('')
+ return `<div class=scroll><table class="${cls}" style="--lines:${body.length}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
+
+}
+function sankey(){
+ const bands=[5,6,7,8].map(i=>rows.filter(r=>matches(r,modes[i])))
+ const h=bands.map(a=>a.length*202/rows.length),left=h[0]+h[1],right=h[0]+h[2]
+ const y0=43,up=13,down=70
+ const keys=['a','b','c','d']
+ const green='#279b89',orange='#dc8545',purple='#7966d7',blue='#5389cd'
+ function group(m,key,content){
+  const a=m===0?rows:rows.filter(r=>matches(r,modes[m]))
+  if(!a.length)return ''
+  return `<g class="hot" role="button" tabindex="0" data-group="flow" data-key="${key}" aria-label="${modes[m]}, ${a.length} terms" ${action(()=>go(2,modes[m]),summary(modes[m],a))}>${content}</g>`
+ }
+ function band(x,a,b,height,color,m,key){
+  const w=176
+  return group(m,key,`<path class=ribbon d="M${x} ${a} c85 0 91 ${b-a} ${w} ${b-a}v${height}c-85 0 -91 ${a-b} -176 ${a-b}Z" fill="${color}"/>`)
+ }
+ function node(x,y,height,col,m,key,label,tx,ty,anchor='start'){
+  return group(m,key,`<rect x="${x}" y="${y}" width="10" height="${Math.max(.5,height)}" rx="2" fill="${col}"/>
+  <text x="${tx}" y="${ty}" text-anchor="${anchor}" class="sankey-label">${label}</text><text x="${tx}" y="${ty+23}" text-anchor="${anchor}" class="sankey-count">${fmt(rows.filter(r=>matches(r,modes[m])).length)}</text>`)
+ }
+ const split=left+down,review=right+down
+ return `<div class=scroll><svg viewBox="0 -42 615 369" class="figure flow" aria-label="Policy terms by claim presence and result">
+ ${band(112,y0,up,left,purple,3,'a b')}
+ ${band(112,y0+left,split,202-left,blue,4,'c d')}
+ ${band(298,up,up,h[0],green,5,'a')}
+ ${band(298,split,up+h[0],h[2],green,7,'c')}
+ ${band(298,up+h[0],review,h[1],orange,6,'b')}
+ ${band(298,split+h[2],review+h[1],h[3],orange,8,'d')}
+ ${node(102,y0,202,'#504295',0,'a b c d','All terms',90,136,'end')}
+ ${node(288,up,left,purple,3,'a b','With claims',293,-21,'middle')}
+ ${node(288,split,202-left,blue,4,'c d','No claim',293,292,'middle')}
+ ${node(474,up,right,green,1,'a c','Passed',498,up+right/2-6)}
+ ${node(474,review,202-right,orange,2,'b d','Needs review',498,review+(202-right)/2-6)}
+ </svg></div>`
+}
+function mix(){
+ let start=0,slices='',legend=''
+ lines.forEach((line,i)=>{
+  const a=rows.filter(r=>r.lob===line)
+  if(!a.length)return
+  const length=100*a.length/rows.length
+  const shared=`class="hot" data-group="mix" data-key="${i}" ${action(()=>change('lob',criteria.lob===line?'':line),summary(line,a))}`
+  slices+=`<g ${shared}><circle cx="100" cy="100" r="78" fill="none" stroke="${colors[i]}" stroke-width="23" transform="rotate(-90 100 100)" pathLength="100" stroke-dasharray="${length===100?100:length-.46} 100" stroke-dashoffset="${-start}"/></g>`
+  legend+=`<button ${shared} aria-label="Filter by ${line}"><span class=dot style="--c:${colors[i]}"></span>${line}<b>${fmt(a.length)}</b><span>${length.toFixed(2)}%</span></button>`
+  start+=length
+ })
+ return `<section><h2>Terms by line of business</h2><small>${criteria.lob?'Select again to clear the line filter.':'Select a segment to filter the dashboard.'}</small>
+ <svg class=ring viewBox="0 0 200 200" aria-label="Share of terms by line">${slices}
+ <text x="100" text-anchor="middle" y="102" font-size="26" font-weight="620" fill="#242639">${fmt(rows.length)}</text><text x="100" y="125" text-anchor="middle" font-size="15" fill="#626678">terms</text></svg>
+ <div class=legend>${legend}</div></section>`
+}
+function overview(){
+ const review=rows.filter(r=>r.flags.length),ok=rows.length-review.length,active=rows.filter(r=>r.status==='Active').length
+ const late=rows.filter(r=>r.flags.includes('Past due'))
+ function metric(name,iconName,color,n,sub,m,desc){
+  const details=m==='Unlinked'?`<b>${name}</b>Unlinked invoices &nbsp; ${money(sum(orph.filter(r=>r.kind==='Premium'),'amount'))}<br>Claims paid &nbsp; ${money(sum(orph.filter(r=>r.kind==='Claim'),'amount'))}`:summary(name,rows.filter(r=>matches(r,m)))
+  return `<button class=metric style="--c:${color}" ${action(()=>go(2,m),details+'<br><span>'+desc+'</span>')}><span class=label>${icon(iconName)}${name}</span><b>${fmt(n)}</b><small>${sub}</small></button>`
+ }
+ const buckets=reasons.map((name,i)=>({name,i,a:review.filter(r=>r.flags.includes(name))})).sort((x,y)=>y.a.length-x.a.length)
+ const exceptions=buckets.map(({name,a,i})=>`<button class=reason ${action(()=>go(2,name),summary(name,a)+difference(name,a)+'<br><span>'+meaning[i]+'</span>')}>${name}<span class=track><i style="display:block;width:${100*a.length/(buckets[0].a.length||1)}%"></i></span><b>${fmt(a.length)}</b></button>`).join('')
+ return `<div class="panel metrics">
+ ${metric('Terms checked','file',colors[0],rows.length,fmt(active)+' in force','All terms','A term is one period of cover. Expired terms remain available for checking earlier claims.')}
+ ${metric('Passed','pass',colors[1],ok,pct(ok,rows.length)+' of terms','Passed','No issues found under these rules. A policy can pass without a claim.')}
+ ${metric('Needs review','flag','#c96b2e',review.length,pct(review.length,rows.length)+' of terms','Needs review','At least one check needs attention. Each term counts once.')}
+ ${metric('Unlinked records','unlink',colors[3],orph.length,'Outside term counts','Unlinked','These rows have no matching policy. Policy year and status cannot be applied.')}
+ </div>
+ <div class=pair><section><h2>How records match ${info('Reading the flow','Width represents the number of terms. Purple and blue show whether a claim links to a term. Green and orange show the outcome of all checks.')}</h2><small>Select a path to review its policies.</small>${sankey()}<div class="under row"><small>A policy can pass without a claim.</small><button class=link onclick="go(2,'Needs review')">Review exceptions →</button></div></section>${mix()}</div>
+ <div class=pair><section><h2>Reasons for review</h2><p>One term can appear under several reasons.</p>${exceptions}</section>
+ <section><h2>Overdue invoices</h2><button class="plain amount" ${action(()=>go(2,'Past due'),summary('Past due',late)+difference('Past due',late))}>${money(sum(late,'billed')-sum(late,'collected'))}</button><p>Outstanding across ${fmt(late.length)} terms after the due date.</p><button class=link onclick="go(2,'Past due')">Check invoices →</button><div class=under><h3>Unlinked records</h3><p>These cannot be assigned a policy start year or status.</p>${['Premium','Claim'].map(k=>`<button class=link style="margin-right:12px" onclick="go(2,'${k} rows')">${fmt(orph.filter(r=>r.kind===k).length)} ${k.toLowerCase()} rows →</button>`).join('')}</div></section></div>`
+}
+function portfolio(){
+ const split=key=>Array.from(new Set(rows.map(r=>r[key]))).sort().map(k=>[k,rows.filter(r=>r[key]===k)])
+ const periods=split('year')
+ const measures=chartMetric==='Written premium'?[['written','Written premium'],['paid','Claims paid']]:[['billed','Billed'],['collected','Collected']]
+ const max=Math.max(1,...periods.flatMap(([,a])=>measures.map(([key])=>sum(a,key))))
+ const bars=periods.map(([year,a])=>`<strong>${year}</strong><div>${measures.map(([key,label],i)=>{
+  let n=sum(a,key),total=sum(rows,key)
+  const message=`<b>${year} starts · ${label}</b>${money(n)} · ${pct(n,total)} of ${label.toLowerCase()}<br>${fmt(a.length)} policy terms`
+  return `<button aria-label="${year} ${label}" class=bar data-group="bars" data-key="${key}" ${action(()=>change('year',criteria.year===year?'':year),message)}><span class=track><i style="--c:${colors[i]};width:${n*100/max}%"></i></span>${money(n)}</button>`
+ }).join('')}</div>`).join('')
+ const yearData=periods.map(([year,a])=>[year,...['expected','written','billed','collected','paid'].map(k=>money(sum(a,k)))])
+ yearData.push(['Total',...['expected','written','billed','collected','paid'].map(k=>money(sum(rows,k)))])
+ const matrix=split('lob').map(([lob,a])=>{
+  const cells=reasons.map((reason,i)=>{
+   const flagged=a.filter(r=>r.flags.includes(reason))
+   const share=flagged.length/a.length
+   const message=`<b>${lob} · ${reason}</b>${fmt(flagged.length)} of ${fmt(a.length)} terms · ${pct(flagged.length,a.length)}<br>Written premium &nbsp; ${money(sum(flagged,'written'))}<br>Claims paid &nbsp; ${money(sum(flagged,'paid'))}${difference(reason,flagged)}<br><span>${meaning[i]}</span>`
+   return `<button aria-label="${lob} ${reason}" class=heat style="--bg:${share===0?'#f6f6fa':share<.01?'#eeeafd':share<.03?'#d8d1fa':share<.05?'#b5a8f2':'#6150b9'};--fg:${share>=.05?'white':'#302954'}" ${action(()=>{criteria.lob=lob;go(2,reason)},message)}>${pct(flagged.length,a.length)}</button>`
+  })
+  return [lob,...cells]
+ })
+ const gaps=rows.map(r=>r.written-r.expected)
+ const above=gaps.reduce((s,v)=>s+Math.max(v,0),0),below=gaps.reduce((s,v)=>s+Math.max(-v,0),0)
+ return `<div class=pair><section><div class=row><h2>Amounts by start year</h2><div class=segment>${['Written premium','Collections'].map((n,i)=>`<button class="${chartMetric===n?'on':''}" onclick="chartMetric='${n}';render()">${i?'Collections':'Premiums & claims'}</button>`).join('')}</div></div>
+ <p>Each group includes all activity through 31 Dec 2025. ${criteria.year?'Select a bar to clear the year.':'Select a bar to filter.'}</p>
+ <div class=group>${measures.map(([,label],i)=>`<small tabindex="0" data-group="bars" data-key="${measures[i][0]}" ${tip(`<b>${label}</b>${money(sum(rows,measures[i][0]))} across ${fmt(rows.length)} terms<br>100% of the selected years`)}><i class=dot style="--c:${colors[i]}"></i>${label}</small>`).join('')}</div>
+ <div class=bars>${bars}</div></section>
+ <section><h2>Written vs. expected ${info('Premium differences','Compare each written amount with the policy premium. Below expected shows the size of the shortfall. Net difference is the amount above less the shortfall.')}</h2>
+ <p>Higher and lower amounts can cancel out in the total.</p>
+ ${[['Above expected',above,'Above expected'],['Below expected',below,'Below expected'],['Net difference',above-below,'Written premium']].map(([label,value,m])=>`<button class="row under plain" style="width:100%;justify-content:space-between;padding-top:12px" ${action(()=>go(2,m),summary(label,rows.filter(r=>matches(r,m)))+'<br>Difference &nbsp; '+money(value))}>${label}<b>${money(value)}</b></button>`).join('')}
+ <p><small>Choose an amount to inspect its terms.</small></p></section></div>
+ <section><h2>Exception rates by line of business</h2><p>Share of each line’s terms flagged for each reason. Select a cell to see the records.</p>
+ ${table(['Line',...reasons],matrix,'matrix')}
+ <div class=group>${['0%','Under 1%','1 to <3%','3 to <5%','5% or more'].map((v,i)=>`<small><i class=dot style="--c:${['#f6f6fa','#eeeafd','#d8d1fa','#b5a8f2','#6150b9'][i]}"></i>${v}</small>`).join('')}</div></section>
+ <section><h2>Linked amounts in USD</h2>${table(['Start year','Expected','Written','Billed','Collected','Claims paid'],yearData)}<small>Each ID counts once. Unlinked rows are excluded. Claims paid do not include reserves.</small></section>`
+}
+const isOrphan=()=>['Unlinked','Premium rows','Claim rows'].includes(mode)
+function records(){
+ const orphan=isOrphan()
+ return `<section><div class=row><div class=segment><button class="${!orphan?'on':''}" onclick="go(2)">Policy terms</button><button class="${orphan?'on':''}" onclick="go(2,'Unlinked')">Unlinked records</button></div>
+ <button class=primary onclick="downloadRows()">${icon('download')} Export CSV</button></div>
+ <div class=tools><label>Search records<input type=search id=search placeholder="Policy, invoice, claim or transaction ID" oninput="query=this.value;listRows()"></label>
+ <label>${orphan?'Source':'Check or outcome'}<select id=outcome onchange="mode=this.value;listRows()">${opts(orphan?['Unlinked','Premium rows','Claim rows']:modes,mode)}</select></label></div>
+ <p>${orphan?'Only line, product and plan apply. These records have no matching term.':'Select a policy to compare the original entries. Differences are shown in USD.'}</p>
+ <div id=results></div></section>`
+}
+function headers(){return isOrphan()?['Policy reference','Record ID','Source','Line','Date','Amount ($)']:['Policy','Line','Plan','Written − expected ($)','Billed − collected ($)','Outcome']}
+function values(r){return r.ref?[r.id,r.ref,r.kind,r.lob,r.dt,r.amount]:[r.id,r.lob,r.plan,r.written-r.expected,r.billed-r.collected,r.flags.join(' / ')||'Passed']}
+function listRows(skip=0){
+ clearTip()
+ offset=skip
+ const q=query.trim().toUpperCase()
+ filtered=isOrphan()?orph.filter(r=>(mode==='Unlinked'||mode===r.kind+' rows')&&[r.ref,r.id,r.invoice].some(x=>x?.includes(q))):
+ rows.filter(r=>matches(r,mode)&&(!q||r.id.includes(q)||r.tx?.some(t=>t[0].includes(q)||t[6].includes(q))||r.claims?.some(c=>c[0].includes(q))))
+ const body=filtered.slice(offset,offset+12).map((r,j)=>{
+  const v=values(r)
+  v[0]=`<button class=link onclick="openRow(${j+offset})">${r.id}</button>`
+  if(!r.ref){
+   v[3]=money(v[3]);v[4]=money(v[4])
+   v[5]=`<span class="pill ${r.flags.length?'warn':''}">${r.flags.includes(mode)?mode:(r.flags[0]||'Passed')}${r.flags.length>1?' +'+(r.flags.length-1):''}</span>`
+  }else v[5]=money(v[5])
+  return v
+ })
+ $('#results').innerHTML=table(headers(),body)+(body.length?'':'<p>No records found. Clear the search, change the outcome or reset the filters.</p>')+
+ `<div class=row><small>${filtered.length?fmt(offset+1):0}–${fmt(Math.min(filtered.length,offset+12))} of ${fmt(filtered.length)}</small><div class=group><button onclick="listRows(offset-12)" ${offset?'':'disabled'}>Previous</button><button onclick="listRows(offset+12)" ${offset+12>=filtered.length?'disabled':''}>Next</button></div></div>`
+ $('#results').querySelectorAll('tbody tr').forEach((tr,i)=>{tr.className='action';tr.onclick=e=>{if(!e.target.closest('button'))openRow(offset+i)}})
+ $('.primary').disabled=!filtered.length
+}
+function downloadRows(){
+ const a=document.createElement('a')
+ const text=[headers(),...filtered.map(values)].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
+ a.href=URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/csv;charset=utf-8'}));a.download='policy-review.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function dialog(title,content){
+ clearTip()
+ const d=$('#detail')
+ d.innerHTML=`<div class=row><h2 id=heading>${title}</h2><button onclick="document.querySelector('dialog').close()">Close</button></div>`+content
+ d.setAttribute('aria-labelledby','heading')
+ d.showModal();d.scrollTop=0
+}
+function openRow(i){
+ const r=filtered[i]
+ const mark=(value,bad)=>bad?`<span class="pill warn">${value}</span>`:value
+ if(r.ref){
+  dialog('Unlinked record · '+r.ref,`<p>${r.lob} / ${r.product} / ${r.plan} · Source row ${r.src}</p>
+  <div class=note>No policy matches ${r.id}. Verify the original policy number and term before linking this entry.</div>
+  ${table(headers(),[values(r)])}<p>${r.invoice?'Invoice '+r.invoice+' · Posting date and written amount':'Claim report date and amount paid · Event date '+r.event}</p>`)
+  return
+ }
+ const checks=r.flags.map(k=>`<p><b>${k}</b> · ${meaning[reasons.indexOf(k)]}</p>`).join('')
+ const tx=(r.tx||[]).map(([id,type,date,amount,copy,plan,invoice,src])=>[id,src,invoice,type,date,mark(plan,plan!==r.plan),money(+amount),mark(copy==='1'?'Included':'Duplicate excluded',copy!=='1')])
+ const claims=(r.claims||[]).map(([id,event,date,paid,reserve,src])=>[id,src,mark(event,event<r.start_date||event>=r.expiry),date,money(+paid),money(+reserve)])
+ dialog('Policy '+r.id,`<p>${r.lob} / ${r.product} / ${r.plan} · ${r.status} · ${r.start_date} to ${r.expiry} (end excluded)</p>
+ <div class=note>${checks||'All applicable checks passed.'}</div>
+ <h3>Premium and payment checks</h3>
+ ${table(['Recorded','Compared with','Difference'],[['Written '+money(r.written),'Expected '+money(r.expected),mark(money(r.written-r.expected),r.flags.includes('Written premium'))],['Billed '+money(r.billed),'Collected '+money(r.collected),mark(money(r.billed-r.collected),r.flags.some(f=>['Excess receipt','Past due','Missing invoice'].includes(f)))]])}
+ <small>Due date on billing records · ${r.due}. A negative billed balance means receipts exceed the linked bill.</small>
+ <h3>Billing entries</h3>${table(['ID','Source row','Invoice','Type','Posted','Plan','Amount','Treatment'],tx)}
+ <h3>Claim events</h3>${claims.length?table(['Claim','Source row','Event date','Reported','Paid','Reserve'],claims):'<p>No linked claim. A policy can pass without a claim.</p>'}`)
+}
+function render(){
+ clearTip();tips=[];actions=[]
+ $('nav').innerHTML=pages.map((name,i)=>`<button class="${page===i?'on':''}" onclick="go(${i})">${icon(['flow','bars','review'][i])}${name}</button>`).join('')
+ $('h1').textContent=pages[page]
+ $('#intro').textContent=['Match policy terms with premium entries and claims.','Compare premium amounts, receipts and claims across policy groups.','Trace a difference back to its policy, invoice or claim.'][page]
+ updateFilters()
+ $('#view').innerHTML=[overview,portfolio,records][page]()
+ if(page===2){$('#search').value=query;listRows()}
+}
+$('#reset').onclick=()=>{criteria={};chartMetric='Written premium';go(page)}
+$('#guide').innerHTML=icon('book')+'How it works'
+$('#guide').onclick=()=>dialog('How to read the checks',`<h3>Start with a policy</h3><p>Open Record review and enter P00023. The premium agrees at $3,540. Two receipts of $1,695 leave $150 unpaid after the due date. A claim is optional.</p>
+<h3>What counts once?</h3><p>We link records by insurer, policy number, term and currency. Billing and claims are added separately so several claims cannot multiply a payment. The flow counts each term once. Reason counts can overlap.</p>
+<h3>What does the amount mean?</h3><p>Chart tooltips show the written premium and claims paid for the highlighted terms. These are group totals, not losses caused by the exceptions. Unlinked records are outside those totals.</p>
+${reasons.map((r,i)=>'<h3>'+r+'</h3><p>'+meaning[i]+'</p>').join('')}
+<h3>Sample scope</h3><p>One term per policy, one scheduled invoice per term, all amounts in USD. Each flag prompts a check and does not establish an accounting error or a claim decision.</p>`)
+async function load(){
+ const bytes=Uint8Array.from(atob('__DATA__'),c=>c.charCodeAt(0))
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+ ;[all,unlinked]=await new Response(stream).json()
+ for(const r of all)r.year=r.start_date.slice(0,4)
+ render()
+}
+load().catch(e=>$('#view').textContent=e.message)
+</script>
+</body></html>
