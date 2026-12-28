@@ -1,6 +1,8 @@
 # Policy Match | Insurance reconciliation
 
-Policy Match compares policy terms, premiums and claims. It flags unpaid balances, duplicate payments and claim events outside the coverage period.
+[Open the dashboard](https://yousufadnan52.github.io/Insurance-Three-Way-Reconciliation-Dashboard/)
+
+Policy Match compares policy terms, premiums and claims. It flags unpaid balances, duplicate entries and claim events outside the coverage period.
 
 Across **25,000 simulated policy terms**, 2,915 need review. Another 200 billing and claim records have no matching policy.
 
