@@ -1,20 +1,42 @@
-import gzip,base64
-import duckdb,json
+"""Build and test the dbt models before replacing the standalone dashboard."""
+import base64
+import gzip
+import json
+import os
 from pathlib import Path
-db=duckdb.connect()
-db.execute(Path('match.sql').read_text())
-def read(sql):
-    cur=db.execute(sql)
-    names=[x[0] for x in cur.description]
-    return [dict(zip(names,row)) for row in cur.fetchall()]
-rows=read('select * from review order by len(flags) desc,id')
-orphans=read("""select policy_number id,line_of_business lob,product_code product,plan_code plan,transaction_id ref,'Premium' kind,posting_date dt,written_amount+collected_amount amount,source_row_id src, invoice_id invoice, NULL event from billing anti join policy using(insurer_code,policy_number,term_number,currency)
-union all select policy_number,line_of_business,product_code,plan_code,claim_id,'Claim',reported_date,paid_to_date,source_row_id,NULL,event_date from loss anti join policy using(insurer_code,policy_number,term_number,currency)""")
-assert len(rows)==len(set(r['id'] for r in rows))==25000
-for table,col,field in [('billing','written_amount','written'),('billing','collected_amount','collected'),('loss','paid_to_date','paid')]:
-    total=db.execute(f'select sum({col}) from {table} semi join policy using(insurer_code,policy_number,term_number,currency) where seq=1').fetchone()[0]
-    assert total==sum(r[field] for r in rows)
-assert all('Past due' not in r['flags'] or str(r['due'])<'2025-12-31' for r in rows)
-print(len(rows),sum(bool(r['flags']) for r in rows),len(orphans))
-payload=json.dumps([rows,orphans],default=str,separators=(',',':')).replace('<',r'\u003c')
-Path('index.html').write_text(Path('template.html').read_text().replace('__DATA__',base64.b64encode(gzip.compress(payload.encode(),mtime=0)).decode()))
+
+import duckdb
+from dbt.cli.main import dbtRunner
+
+
+def read(db, sql):
+    result = db.execute(sql)
+    fields = [column[0] for column in result.description]
+    return [dict(zip(fields, row)) for row in result.fetchall()]
+
+
+def main():
+    os.chdir(Path(__file__).resolve().parent)
+    result = dbtRunner().invoke(["build", "--profiles-dir", ".", "--no-send-anonymous-usage-stats"])
+    if not result.success:
+        raise SystemExit(result.exception or "dbt checks failed. Dashboard unchanged.")
+
+    with duckdb.connect("policy_match.duckdb") as db:
+        rows = read(db, "select * from review order by len(flags) desc, id")
+        unlinked = read(db, "select * from unlinked order by kind, src")
+
+    if len(rows) != 25000:
+        raise ValueError("Expected 25,000 policy terms in the sample.")
+    if any("Past due" in r["flags"] and str(r["due"]) >= "2025-12-31" for r in rows):
+        raise ValueError("Found a past-due flag before the payment deadline.")
+
+    payload = json.dumps([rows, unlinked], default=str, separators=(",", ":"))
+    encoded = base64.b64encode(gzip.compress(payload.encode(), mtime=0)).decode()
+    template = Path("template.html").read_text(encoding="utf-8")
+    Path("index.html").write_text(template.replace("__DATA__", encoded), encoding="utf-8")
+    print(f"{len(rows):,} terms, {sum(bool(r['flags']) for r in rows):,} flagged, "
+          f"{len(unlinked):,} unlinked entries")
+
+
+if __name__ == "__main__":
+    main()

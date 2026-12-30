@@ -1,0 +1,7 @@
+policy_match:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: policy_match.duckdb
+      threads: 2

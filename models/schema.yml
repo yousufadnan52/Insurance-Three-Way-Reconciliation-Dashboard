@@ -1,0 +1,18 @@
+version: 2
+models:
+  - name: policy
+    description: One term per policy number in this sample.
+    columns:
+      - name: policy_number
+        data_tests: [not_null, unique]
+  - name: review
+    description: One result per policy with billing and claim evidence.
+    columns:
+      - name: id
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('policy')
+                field: policy_number

@@ -10,8 +10,9 @@ Across **25,000 simulated policy terms**, 2,915 need review. Another 200 billing
 
 | Tool | How it works |
 | --- | --- |
-| [Python](build.py) | Runs the checks, verifies totals against the source files and builds the dashboard. |
-| [SQL and DuckDB](match.sql) | Finds duplicate IDs and totals payments and claims separately before joining them to policies. This prevents double counting. |
+| [Python](build.py) | Runs dbt and builds the dashboard only after the checks pass. |
+| [dbt Core](models) | Builds seven tables and [checks](tests) that every policy appears once and financial totals match the linked records. |
+| [SQL and DuckDB](models/review.sql) | Finds duplicate IDs and totals payments and claims separately before joining them to policies. This prevents double counting. |
 | [JavaScript and SVG](template.html) | Filters charts by business line and links each result to its source records. |
 | [Playwright](test.py) | Tests filters, record details and CSV exports at desktop and phone widths. |
 
@@ -31,4 +32,11 @@ Teams can use the [field mapping sheet](mapping.csv) to align exports from diffe
 
 ## Run locally
 
-Open `index.html` in a browser. To rebuild from the sample CSV files, run `python -m pip install -r requirements.txt` followed by `python build.py`.
+Open `index.html` in a browser. To rebuild from the sample CSV files, run these commands from the project folder with Python 3.12.
+
+```sh
+python -m pip install -r requirements.txt
+python build.py
+```
+
+The build runs dbt locally in DuckDB. Seven tests check policy IDs, missing terms and totals for written premiums, bills, receipts and claims paid. Unlinked records stay visible for review. To run only the models and tests, use `dbt build --profiles-dir .` in the same environment.

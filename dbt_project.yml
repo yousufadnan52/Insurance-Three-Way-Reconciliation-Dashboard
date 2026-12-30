@@ -1,0 +1,7 @@
+name: policy_match
+version: '1.0.0'
+config-version: 2
+profile: policy_match
+models:
+  policy_match:
+    +materialized: table
